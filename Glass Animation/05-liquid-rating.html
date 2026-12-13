@@ -1,0 +1,110 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Liquid Rating</title>
+<style>
+body{margin:0;background:#07090c;color:#fff;font:600 17px Inter,-apple-system,Roboto,sans-serif;display:grid;place-items:center;min-height:100vh;overflow:hidden;user-select:none}
+main{width:360px;height:320px;position:relative;cursor:pointer}
+canvas{width:360px;height:320px;display:block}
+h1{position:absolute;top:26px;width:100%;margin:0;text-align:center;font-size:22px;letter-spacing:-.3px}
+.it{position:absolute;translate:-50% -50%;white-space:nowrap;display:flex;align-items:center;gap:10px;transition:left .35s,top .35s;animation:in .35s both}
+@keyframes in{from{opacity:0;scale:.7;filter:blur(5px)}}
+.bub{position:absolute;border-radius:50%;border:1px solid;background:radial-gradient(circle at 35% 30%,#fff 15%,#0000 25%);animation:up 1.3s ease-out forwards}
+@keyframes up{from{opacity:0;translate:-14px 18px;scale:.2}30%{opacity:1}to{opacity:0;translate:4px -8px}}
+</style>
+<main>
+  <canvas width="720" height="640"></canvas>
+  <h1>Liquid Rating</h1>
+  <div id="L"></div>
+</main>
+<script>
+const FS=`#extension GL_OES_standard_derivatives : enable
+precision highp float;
+uniform vec4 B[7],C[7];
+void main(){
+ vec2 p=vec2(gl_FragCoord.x,640.-gl_FragCoord.y)/2.;
+ float d=999.;vec3 c=vec3(0);
+ for(int i=0;i<7;i++){
+  if(B[i].z<2.)continue;
+  float r=min(C[i].a,min(B[i].z,B[i].w));
+  vec2 q=abs(p-B[i].xy)-B[i].zw+r;
+  float e=length(max(q,0.))+min(max(q.x,q.y),0.)-r;
+  float h=clamp(.5+.5*(d-e)/14.,0.,1.);
+  d=mix(d,e,h)-14.*h*(1.-h);
+  c=mix(c,C[i].rgb,h);
+ }
+ vec2 n=normalize(vec2(dFdx(d),dFdy(d))+1e-5);
+ float edge=smoothstep(-2.2,-.4,d),bev=smoothstep(-16.,0.,d),u=max(n.y,0.),l=max(-n.y,0.);
+ vec3 f=c*(1.08-.24*bev)+bev*(.07*u+.02*l)+edge*(.08+.32*u+.14*l);
+ vec3 bg=vec3(.027,.035,.047)*(1.-.8*exp(-max(d,0.)/16.));
+ gl_FragColor=vec4(mix(f,bg,smoothstep(-.6,.6,d)),1);
+}`;
+const gl=document.querySelector('canvas').getContext('webgl'),pr=gl.createProgram();
+gl.getExtension('OES_standard_derivatives');
+[[35633,'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'],[35632,FS]].forEach(([t,src])=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);gl.attachShader(pr,s)});
+gl.linkProgram(pr);gl.useProgram(pr);
+gl.bindBuffer(34962,gl.createBuffer());
+gl.bufferData(34962,new Float32Array([-1,-1,3,-1,-1,3]),35044);
+gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,5126,false,0,0);
+
+const D=[.1,.12,.155],G=[0,.62,.46],A=[.7,.37,.03];
+// shape: width, colour, x, y, height, radius
+const P=(w,c=D,x=180,y=217,h=70,r=h/2)=>[x,y,w,h,r,...c];
+// item: html, x, y, style, key
+const T=(t,x=180,y=217,s='',k)=>[t,x,y,s,k||t];
+const Lb=(t,c,x=180,y=148)=>T(t,x,y,'font-size:13px;color:'+c,'label');
+const path={
+  check:'M4 12l5 5L20 6',
+  star:'M12 3l2.7 5.8 6.300.8-4.6 4.400 1.2 6.300-5.6-3.100-5.6 3.100 1.2-6.300L3 9.600l6.300-.8z'
+};
+const I=(n,c='#fff',s=20,f='none')=>`<svg width=${s} height=${s} viewBox="0 0 24 24" fill="${f}" stroke="${c}" stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="${path[n]}"/></svg>`;
+const ok=(t,w,c=G,bub='#8fe',ic=I('check'))=>[1700,[P(w,c,180,217,72)],[T(ic+t)],{b:bub}];
+
+const rx=[72,126,180,234,288];
+const rate=[0,1,2,3,4,5].map(n=>[n==5?800:n?350:600,[P(322,D,180,217,64),...(n?[P(68,[.17,.14,.1],rx[n-1],211,82)]:[])],
+ [...rx.map((x,i)=>T(I('star',i<n?'#ffd83d':'#7d8595',i==n-1?34:23,i<n?'#ffd83d':'none'),x,i==n-1?212:217,i==n-1?'filter:drop-shadow(0 0 9px #fb0)':'','s'+i)),...(n?[Lb(n+' / 5','#ffd166',rx[n-1],160)]:[])]]);
+
+const frames=[...rate,ok('5.0 · Rated',206,A,'#fd8',I('star','#ffe066',20,'#ffe066'))];
+
+const cur=Array.from({length:7},()=>[180,217,0,0,0,...D]),vel=cur.map(()=>[0,0,0,0,0]);
+let tgt=cur,j=0,timer,last=0;
+const L=document.getElementById('L');
+const els=new Map(),main=document.querySelector('main');
+function show(){
+ const [ms,shapes,items,o={}]=frames[j];
+ tgt=cur.map((c,k)=>shapes[k]||[shapes[0][0],shapes[0][1],0,0,0,...shapes[0].slice(5)]);
+ const keep=new Set();
+ for(const [html,x,y,style,key] of items){
+  const k=key;keep.add(k);
+  let e=els.get(k);
+  if(!e){e=document.createElement('div');els.set(k,e);L.append(e)}
+  if(e.src!==html)e.innerHTML=e.src=html;
+  e.className='it';
+  e.style.cssText=`left:${x}px;top:${y}px;${style}`;
+ }
+ els.forEach((e,k)=>{if(!keep.has(k)){e.remove();els.delete(k)}});
+ if(o.b)[[270,166,8],[286,148,12],[290,170,8],[306,165,7]].forEach(([x,y,s])=>{
+  const b=document.createElement('i');b.className='bub';
+  b.style.cssText=`left:${x}px;top:${y}px;width:${s}px;height:${s}px;color:${o.b}`;
+  main.append(b);setTimeout(()=>b.remove(),1300);
+ });
+ timer=setTimeout(()=>{j=(j+1)%frames.length;show()},ms);
+}
+const Bu=new Float32Array(28),Cu=new Float32Array(28);
+function draw(now){
+ const dt=Math.min(.032,(now-last)/1000);last=now;
+ cur.forEach((c,k)=>{
+  const t=tgt[k],v=vel[k];
+  for(let n=0;n<5;n++){v[n]+=((t[n]-c[n])*240-v[n]*21)*dt;c[n]+=v[n]*dt}
+  for(let n=5;n<8;n++)c[n]+=(t[n]-c[n])*Math.min(1,dt*11);
+  Bu.set([c[0],c[1],c[2]/2,c[3]/2],k*4);
+  Cu.set([c[5],c[6],c[7],c[4]],k*4);
+ });
+ gl.uniform4fv(gl.getUniformLocation(pr,'B'),Bu);
+ gl.uniform4fv(gl.getUniformLocation(pr,'C'),Cu);
+ gl.drawArrays(4,0,3);
+ requestAnimationFrame(draw);
+}
+main.onclick=()=>{clearTimeout(timer);j=0;show()};
+show();requestAnimationFrame(t=>{last=t;draw(t)});
+</script>

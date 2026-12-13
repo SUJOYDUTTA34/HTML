@@ -1,0 +1,105 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dynamic Call</title>
+<style>
+body{margin:0;background:#07090c;color:#fff;font:600 17px Inter,-apple-system,Roboto,sans-serif;display:grid;place-items:center;min-height:100vh;overflow:hidden;user-select:none}
+main{width:360px;height:320px;position:relative;cursor:pointer}
+canvas{width:360px;height:320px;display:block}
+h1{position:absolute;top:26px;width:100%;margin:0;text-align:center;font-size:22px;letter-spacing:-.3px}
+.it{position:absolute;translate:-50% -50%;white-space:nowrap;display:flex;align-items:center;gap:10px;transition:left .35s,top .35s;animation:in .35s both}
+@keyframes in{from{opacity:0;scale:.7;filter:blur(5px)}}
+.dot{width:9px;height:9px;border-radius:50%;background:currentColor}
+.w{width:3px;height:22px;margin:0 1.5px;border-radius:3px;background:#20e3a2;animation:wv .45s ease-in-out infinite alternate}
+@keyframes wv{to{scale:1 .25}}
+</style>
+<main>
+  <canvas width="720" height="640"></canvas>
+  <h1>Dynamic Call</h1>
+  <div id="L"></div>
+</main>
+<script>
+const FS=`#extension GL_OES_standard_derivatives : enable
+precision highp float;
+uniform vec4 B[7],C[7];
+void main(){
+ vec2 p=vec2(gl_FragCoord.x,640.-gl_FragCoord.y)/2.;
+ float d=999.;vec3 c=vec3(0);
+ for(int i=0;i<7;i++){
+  if(B[i].z<2.)continue;
+  float r=min(C[i].a,min(B[i].z,B[i].w));
+  vec2 q=abs(p-B[i].xy)-B[i].zw+r;
+  float e=length(max(q,0.))+min(max(q.x,q.y),0.)-r;
+  float h=clamp(.5+.5*(d-e)/14.,0.,1.);
+  d=mix(d,e,h)-14.*h*(1.-h);
+  c=mix(c,C[i].rgb,h);
+ }
+ vec2 n=normalize(vec2(dFdx(d),dFdy(d))+1e-5);
+ float edge=smoothstep(-2.2,-.4,d),bev=smoothstep(-16.,0.,d),u=max(n.y,0.),l=max(-n.y,0.);
+ vec3 f=c*(1.08-.24*bev)+bev*(.07*u+.02*l)+edge*(.08+.32*u+.14*l);
+ vec3 bg=vec3(.027,.035,.047)*(1.-.8*exp(-max(d,0.)/16.));
+ gl_FragColor=vec4(mix(f,bg,smoothstep(-.6,.6,d)),1);
+}`;
+const gl=document.querySelector('canvas').getContext('webgl'),pr=gl.createProgram();
+gl.getExtension('OES_standard_derivatives');
+[[35633,'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'],[35632,FS]].forEach(([t,src])=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);gl.attachShader(pr,s)});
+gl.linkProgram(pr);gl.useProgram(pr);
+gl.bindBuffer(34962,gl.createBuffer());
+gl.bufferData(34962,new Float32Array([-1,-1,3,-1,-1,3]),35044);
+gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,5126,false,0,0);
+
+const D=[.1,.12,.155],R=[.8,.07,.11];
+// shape: width, colour, x, y, height, radius
+const P=(w,c=D,x=180,y=217,h=70,r=h/2)=>[x,y,w,h,r,...c];
+// item: html, x, y, style, key
+const T=(t,x=180,y=217,s='',k)=>[t,x,y,s,k||t];
+const Lb=(t,c,x=180,y=148)=>T(t,x,y,'font-size:13px;color:'+c,'label');
+const path={
+  call:'M5 3h4l2 5-3 2q2 4 6 6l2-3 5 2v4q-1 2-3 2C9 20 4 15 3 5q0-2 2-2z',
+  hang:'M2 14c5-7 15-7 20 0l-3 3-3-2v-3q-4-1-8 0v3l-3 2z'
+};
+const I=(n,c='#fff',s=20,f='none')=>`<svg width=${s} height=${s} viewBox="0 0 24 24" fill="${f}" stroke="${c}" stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="${path[n]}"/></svg>`;
+
+const wave='<span style=display:flex>'+[...Array(11)].map((_,k)=>`<i class=w style="height:${10+12*Math.sin((k+1)/12*3.14)}px;animation-delay:-${k*.13}s"></i>`).join('')+'</span>';
+const call=n=>[1000,[P(247,D,133,217,66),P(60,R,316,217,60)],[T('<i class=dot></i>',44,217,'color:#20e3a2'),T(wave,143),T('0:0'+n,224,217,'font-size:14px','tm'),T(I('hang','#fff',28,'#fff'),316),Lb('Aria · Connected','#6fe9bd')]];
+
+const frames=[[1200,[P(266,D,180,217,62)],[T('<span style="display:flex;padding:7px;border-radius:50%;background:#067a57">'+I('call','#8fffd0',16)+'</span>',76),T('Incoming · Aria',196)]],
+ call(1),call(2),call(3),[500,[P(188,D,180,217,60)],[]],[1800,[P(188,D,180,217,60)],[T('<i class=dot style=color:#9aa></i>Ended · 0:03',180,217,'color:#c5cad3')]]];
+
+const cur=Array.from({length:7},()=>[180,217,0,0,0,...D]),vel=cur.map(()=>[0,0,0,0,0]);
+let tgt=cur,j=0,timer,last=0;
+const L=document.getElementById('L');
+const els=new Map(),main=document.querySelector('main');
+function show(){
+ const [ms,shapes,items]=frames[j];
+ tgt=cur.map((c,k)=>shapes[k]||[shapes[0][0],shapes[0][1],0,0,0,...shapes[0].slice(5)]);
+ const keep=new Set();
+ for(const [html,x,y,style,key] of items){
+  const k=key;keep.add(k);
+  let e=els.get(k);
+  if(!e){e=document.createElement('div');els.set(k,e);L.append(e)}
+  if(e.src!==html)e.innerHTML=e.src=html;
+  e.className='it';
+  e.style.cssText=`left:${x}px;top:${y}px;${style}`;
+ }
+ els.forEach((e,k)=>{if(!keep.has(k)){e.remove();els.delete(k)}});
+ timer=setTimeout(()=>{j=(j+1)%frames.length;show()},ms);
+}
+const Bu=new Float32Array(28),Cu=new Float32Array(28);
+function draw(now){
+ const dt=Math.min(.032,(now-last)/1000);last=now;
+ cur.forEach((c,k)=>{
+  const t=tgt[k],v=vel[k];
+  for(let n=0;n<5;n++){v[n]+=((t[n]-c[n])*240-v[n]*21)*dt;c[n]+=v[n]*dt}
+  for(let n=5;n<8;n++)c[n]+=(t[n]-c[n])*Math.min(1,dt*11);
+  Bu.set([c[0],c[1],c[2]/2,c[3]/2],k*4);
+  Cu.set([c[5],c[6],c[7],c[4]],k*4);
+ });
+ gl.uniform4fv(gl.getUniformLocation(pr,'B'),Bu);
+ gl.uniform4fv(gl.getUniformLocation(pr,'C'),Cu);
+ gl.drawArrays(4,0,3);
+ requestAnimationFrame(draw);
+}
+main.onclick=()=>{clearTimeout(timer);j=0;show()};
+show();requestAnimationFrame(t=>{last=t;draw(t)});
+</script>
