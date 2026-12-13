@@ -1,0 +1,132 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Sidebar</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <aside class="sidebar" id="sidebar">
+
+        <!-- Right white sidebar -->
+        <div class="rail">
+
+            <button aria-label="Workspace"
+                    data-action="Workspace">▣</button>
+
+            <button aria-label="Add"
+                    data-action="Add">＋</button>
+
+            <button aria-label="Upload"
+                    data-action="Upload">↑</button>
+
+            <button aria-label="Filter"
+                    data-action="Filter">≡</button>
+
+            <span class="vertical" id="vertical">
+                MEASURE
+            </span>
+
+        </div>
+
+        <!-- Brand section -->
+        <header class="brand">
+
+            <div class="logo" id="logo"></div>
+
+            <div class="hide">
+                <strong>Merlot</strong>
+                <div class="muted">
+                    Climate workspace
+                </div>
+            </div>
+
+            <button id="collapse"
+                    aria-label="Collapse sidebar">
+                ‹
+            </button>
+
+        </header>
+
+        <!-- Search box -->
+        <label class="search">
+
+            <span id="searchIcon"></span>
+
+            <input type="text"
+                   id="search"
+                   placeholder="Search..."
+                   aria-label="Search menu">
+
+            <span class="key">⌘K</span>
+
+        </label>
+
+        <!-- Navigation menu -->
+        <nav class="nav" id="nav">
+
+            <!-- Animated white indicator -->
+            <div class="indicator"
+                 id="indicator"></div>
+
+        </nav>
+
+        <!-- Bottom section -->
+        <div class="bottom">
+
+            <!-- Go Pro card -->
+            <div class="pro">
+
+                <div class="ring">♔</div>
+
+                <div>
+                    <b>Go Pro</b>
+                    <div class="muted">72% used</div>
+                </div>
+
+                <button class="upgrade"
+                        data-action="Upgrade">
+                    Upgrade
+                </button>
+
+            </div>
+
+            <!-- User profile -->
+            <div class="profile">
+
+                <div class="avatar">AP</div>
+
+                <div class="hide">
+                    <b>Ava Patel</b>
+
+                    <div class="muted">
+                        ava@merlot.app
+                    </div>
+                </div>
+
+                <button class="hide"
+                        data-action="Profile"
+                        aria-label="Profile options">
+                    ···
+                </button>
+
+            </div>
+
+        </div>
+
+    </aside>
+
+    <!-- Notification -->
+    <div class="toast" id="toast"
+         role="status"></div>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
